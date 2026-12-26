@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">AgentPro CRM</string>
+    <string name="app_subtitle">Independent CRM &amp; Policy Workspace</string>
+    <string name="disclaimer_independence">Independent productivity tool for insurance agents in India. Not affiliated with, endorsed by, or owned by LIC of India.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_clients">Clients</string>
+    <string name="nav_policies">Policies</string>
+    <string name="nav_scan">Scan</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="notif_channel_name">Premium &amp; Follow-up Reminders</string>
+    <string name="notif_channel_desc">Local device alerts for upcoming policy dues and scheduled client follow-ups.</string>
+    <string name="support_email">satyamrajpoot1286@gmail.com</string>
+</resources>

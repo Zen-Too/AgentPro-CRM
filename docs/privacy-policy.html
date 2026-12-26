@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — AgentPro CRM</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --text: #162032;
+      --muted: #52627a;
+      --accent: #0b4a8b;
+      --border: #dce4f0;
+      --warn-bg: #fff8e6;
+      --warn-border: #e7c268;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 820px;
+      margin: 32px auto;
+      padding: 0 16px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 10px rgba(11, 74, 139, 0.04);
+    }
+    h1 { margin: 0 0 6px; color: var(--accent); font-size: 1.9rem; }
+    h2 { margin: 0 0 10px; color: var(--accent); font-size: 1.2rem; }
+    .meta { color: var(--muted); font-size: 0.92rem; margin: 0; }
+    .notice {
+      background: var(--warn-bg);
+      border-left: 4px solid var(--warn-border);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 14px;
+      font-size: 0.95rem;
+    }
+    ul { padding-left: 20px; margin: 8px 0 0; }
+    li { margin-bottom: 6px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #eef3fa; color: var(--text); }
+    a { color: var(--accent); }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <h1>Privacy Policy for AgentPro CRM</h1>
+      <p class="meta">
+        <strong>Package Name:</strong> com.aistudio.agentprocrm.kvnxtr<br />
+        <strong>Effective Date:</strong> December 25, 2026<br />
+        <strong>Last Updated:</strong> December 25, 2026<br />
+        <strong>Contact / Grievance Email:</strong>
+        <a href="mailto:satyamrajpoot1286@gmail.com">satyamrajpoot1286@gmail.com</a>
+      </p>
+      <div class="notice">
+        <strong>Independent App Disclaimer:</strong> AgentPro CRM is an independent productivity
+        and CRM application built for insurance advisors in India. It is <strong>not</strong>
+        affiliated with, endorsed by, sponsored by, or owned by Life Insurance Corporation of India
+        (LIC) or any government agency.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Overview</h2>
+      <p>
+        AgentPro CRM helps individual insurance advisors organize client profiles, policy records,
+        leads, daily tasks, reminders, family mappings, servicing trackers, document scans, and
+        analytics. This Privacy Policy explains what information is collected, how it is processed,
+        where it is stored, and how you can export or permanently delete your data.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>2. Information Collected &amp; Stored</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Examples</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Account Identity</strong></td>
+            <td>Google Sign-In UID, display name, email address, optional advisor code, mobile, branch name</td>
+            <td>Authentication and per-agent data isolation</td>
+          </tr>
+          <tr>
+            <td><strong>Agent-Entered CRM Records</strong></td>
+            <td>Client names, contact details, DOB/anniversary, notes, consent flags, leads, family groups, tasks, reminders, message templates &amp; logs</td>
+            <td>Core CRM, scheduling, and follow-up functionality</td>
+          </tr>
+          <tr>
+            <td><strong>Policy, Financial &amp; Servicing Info</strong></td>
+            <td>Policy numbers, plan details, sum assured, premium amounts, due/maturity dates, nominee info, confirmed payment records, commission rate tables, credited commission entries, revival/maturity/claim/loan follow-ups</td>
+            <td>Tracking policy schedules, reminders, reports, and servicing workflows</td>
+          </tr>
+          <tr>
+            <td><strong>Sensitive Servicing Notes (Optional)</strong></td>
+            <td>Medical appointment follow-ups entered by the advisor</td>
+            <td>Follow-up tracking only (masked by default in the app and redacted before AI requests)</td>
+          </tr>
+          <tr>
+            <td><strong>Scanned Document Metadata &amp; Files</strong></td>
+            <td>File name, MIME type, SHA-256 checksum, OCR review status saved to Firestore; original image/PDF files stored <strong>locally only</strong> inside app-private storage</td>
+            <td>Document review and verification workflow (files are not uploaded to public galleries)</td>
+          </tr>
+          <tr>
+            <td><strong>AI Assistance &amp; Audit Logs</strong></td>
+            <td>Minimized prompt/response summaries, model identifiers, human review confirmations</td>
+            <td>AI Daily Business Assistant, optional Document Intelligence, and accountability audit trail</td>
+          </tr>
+          <tr>
+            <td><strong>App Security &amp; Diagnostics</strong></td>
+            <td>Firebase App Check tokens (reCAPTCHA Enterprise in release builds)</td>
+            <td>Protecting Firebase AI Logic and backend APIs from abuse</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>3. Device Permissions Used</h2>
+      <ul>
+        <li><strong>Internet &amp; Network State</strong> (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>): Required for Google Sign-In, Cloud Firestore sync, App Check verification, and optional AI features.</li>
+        <li><strong>Camera</strong> (<code>CAMERA</code>, optional): Used only when you tap <em>Capture with Camera</em> to scan a proposal form, policy bond, or receipt.</li>
+        <li><strong>Notifications</strong> (<code>POST_NOTIFICATIONS</code>, optional): Used to display local on-device alerts for policy due dates and scheduled tasks.</li>
+      </ul>
+      <p>
+        <strong>Zero unnecessary sensitive permissions:</strong> AgentPro CRM does <strong>not</strong>
+        request SMS, Contacts, Call Log, Location, Microphone, Background Location, or broad
+        storage permissions (<code>READ_MEDIA_IMAGES</code> / <code>READ_EXTERNAL_STORAGE</code>).
+        Image and PDF selection uses Android's zero-permission Photo Picker and Storage Access
+        Framework.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>4. On-Device OCR vs. Optional Cloud AI Processing</h2>
+      <ul>
+        <li><strong>On-device OCR (Google ML Kit Text Recognition):</strong> Text extraction from scanned document images runs locally on your Android device. Original document images and PDFs remain in app-private device storage.</li>
+        <li><strong>Optional AI Features (Firebase AI Logic / Gemini):</strong> Only when you actively tap an AI action (<em>Generate Daily Summary</em>, <em>Ask AI Assistant</em>, or <em>Analyze Type &amp; Check Conflicts</em>) does the app send a <strong>minimized text snapshot</strong> or extracted OCR text over HTTPS through Firebase AI Logic protected by Firebase App Check. Sensitive medical details are redacted before sending.</li>
+        <li><strong>No model training &amp; no autonomous decisions:</strong> Your CRM data is not sold or used by us to train AI models. AI outputs are assistive suggestions only and require human verification before updating any record.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>5. Data Storage, Security &amp; Sharing</h2>
+      <ul>
+        <li><strong>Strict Per-User Isolation:</strong> Cloud Firestore Security Rules restrict every record under <code>/users/{userId}/...</code> strictly to the authenticated Google account owner.</li>
+        <li><strong>Encryption in Transit:</strong> All network requests to Google Sign-In, Firebase Auth, Cloud Firestore, App Check, and Firebase AI Logic use encrypted TLS/HTTPS connections.</li>
+        <li><strong>No Third-Party Advertising or Data Selling:</strong> AgentPro CRM contains no ad SDKs, does not sell personal information, and does not share data with brokers or advertisers.</li>
+        <li><strong>Service Providers (Sub-processors):</strong> Google Firebase (Authentication, Cloud Firestore, App Check / reCAPTCHA Enterprise, Firebase AI Logic) processes data strictly to operate app features requested by the signed-in user.</li>
+        <li><strong>User-Initiated Hand-Offs:</strong> When you choose to share a report (PDF/CSV), JSON export, store listing, or pre-filled WhatsApp/SMS template message, Android's standard share/intent sheet hands the selected text to the app you pick.</li>
+        <li><strong>Android Cloud Backup Disabled:</strong> <code>android:allowBackup="false"</code> is enabled so sensitive local vault documents are not automatically copied to unsecured backups.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>6. Data Retention, Export &amp; Account Deletion</h2>
+      <p>
+        Your data is retained for as long as your account remains active or until you delete it.
+        You have full control directly inside the app:
+      </p>
+      <ul>
+        <li><strong>Export Your Data:</strong> Go to <em>Settings &amp; Privacy → Export My Records (JSON)</em> to export your agent data.</li>
+        <li><strong>Delete All Account Data (In-App):</strong> Go to <em>Settings &amp; Privacy → Delete All Account Data</em>. This permanently deletes all Firestore records across every collection (profile, clients, policies, document metadata, reminders, audit logs, leads, tasks, templates, message logs, payments, family groups, servicing cases, commission configs &amp; entries, AI logs), removes local scanned vault files, and signs you out.</li>
+        <li><strong>Email Deletion Request:</strong> If you no longer have access to the app, send a deletion request from your signed-in Google email to <a href="mailto:satyamrajpoot1286@gmail.com">satyamrajpoot1286@gmail.com</a> with the subject <em>"Delete AgentPro CRM Account Data"</em>. We will process deletion requests within 30 days.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>7. Children's Privacy</h2>
+      <p>
+        AgentPro CRM is a professional business productivity tool intended solely for adult insurance
+        advisors (18+) and is not directed at children under 13 (or 18 under Indian DPDP Act
+        standards for independent accounts).
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>8. Changes &amp; Contact</h2>
+      <p>
+        We may update this Privacy Policy as features evolve. Updates will be posted on this page
+        with a revised <em>Last Updated</em> date. For any privacy questions, security concerns, or
+        data requests, contact:
+      </p>
+      <p>
+        <strong>AgentPro CRM Support</strong><br />
+        Email: <a href="mailto:satyamrajpoot1286@gmail.com">satyamrajpoot1286@gmail.com</a>
+      </p>
+    </div>
+
+    <footer>
+      &copy; 2026 AgentPro CRM &middot; Independent Insurance Advisor Tool
+    </footer>
+  </main>
+</body>
+</html>

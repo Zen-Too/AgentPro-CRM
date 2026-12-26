@@ -1,0 +1,627 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Zero-Trust Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidServerTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalId(data, field) {
+      return !(field in data) || (data[field] is string && (data[field].size() == 0 || isValidId(data[field])));
+    }
+
+    // --- Phase 1 Validation Helpers ---
+    function isValidAgentProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'mobile', 20) &&
+        isOptionalString(data, 'agentCode', 40) &&
+        isOptionalString(data, 'branchName', 120) &&
+        data.leadDaysCsv is string && data.leadDaysCsv.size() <= 40 &&
+        data.overdueFollowUpEnabled is bool &&
+        data.notificationsEnabled is bool &&
+        data.privacyConsentAccepted is bool &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.userId == userId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        isOptionalString(data, 'dob', 20) &&
+        isOptionalString(data, 'anniversaryDate', 20) &&
+        isOptionalString(data, 'mobile', 20) &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'address', 400) &&
+        isOptionalString(data, 'notes', 1000) &&
+        data.consentCaptured is bool &&
+        isOptionalString(data, 'consentNotes', 300) &&
+        isOptionalBool(data, 'whatsappOptIn') &&
+        isOptionalBool(data, 'smsOptIn') &&
+        isOptionalBool(data, 'optedOutAll') &&
+        data.preferredContactMode in ['CALL', 'SMS', 'EMAIL', 'IN_PERSON'] &&
+        data.archived is bool &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidPolicy(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.customerId) &&
+        data.customerNameSnapshot is string && data.customerNameSnapshot.size() >= 1 && data.customerNameSnapshot.size() <= 120 &&
+        data.policyNumber is string && data.policyNumber.size() >= 1 && data.policyNumber.size() <= 40 &&
+        data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 120 &&
+        isOptionalString(data, 'planNumber', 20) &&
+        data.sumAssured is int && data.sumAssured >= 0 && data.sumAssured <= 10000000000 &&
+        data.premiumAmount is int && data.premiumAmount >= 0 && data.premiumAmount <= 1000000000 &&
+        data.frequency in ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY', 'SINGLE', 'UNKNOWN'] &&
+        isOptionalString(data, 'commencementDate', 20) &&
+        isOptionalString(data, 'nextDueDate', 20) &&
+        data.policyTermYears is int && data.policyTermYears >= 0 && data.policyTermYears <= 120 &&
+        data.premiumPayingTermYears is int && data.premiumPayingTermYears >= 0 && data.premiumPayingTermYears <= 120 &&
+        isOptionalString(data, 'maturityDate', 20) &&
+        data.status in ['UNVERIFIED', 'IN_FORCE', 'GRACE_PERIOD', 'PAID_UP', 'LAPSED', 'MATURED', 'SURRENDERED'] &&
+        isOptionalString(data, 'nomineeName', 120) &&
+        isOptionalString(data, 'nomineeRelation', 60) &&
+        isOptionalString(data, 'unverifiedFieldsCsv', 500) &&
+        isOptionalString(data, 'notes', 1000) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidDocument(data, userId) {
+      return data.userId == userId &&
+        isOptionalId(data, 'customerId') &&
+        isOptionalId(data, 'policyId') &&
+        data.docType in ['PROPOSAL_FORM', 'POLICY_BOND', 'PREMIUM_RECEIPT', 'KYC_NOTE', 'OTHER'] &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 100 &&
+        data.localVaultPath is string && data.localVaultPath.size() >= 1 && data.localVaultPath.size() <= 500 &&
+        isOptionalString(data, 'sha256Checksum', 64) &&
+        data.ocrStatus in ['NOT_SCANNED', 'EXTRACTED_PENDING_REVIEW', 'VERIFIED_BY_AGENT', 'OCR_FAILED'] &&
+        isOptionalString(data, 'ocrSummary', 2000) &&
+        isOptionalString(data, 'uncertainFieldsCsv', 500) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId == userId &&
+        isOptionalId(data, 'customerId') &&
+        isOptionalId(data, 'policyId') &&
+        isOptionalString(data, 'customerNameSnapshot', 120) &&
+        isOptionalString(data, 'policyNumberSnapshot', 40) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.reminderType in ['PREMIUM_DUE', 'OVERDUE_FOLLOW_UP', 'DOCUMENT_REVIEW', 'CUSTOMER_TASK'] &&
+        data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 20 &&
+        data.leadDaysBefore is int && data.leadDaysBefore >= 0 && data.leadDaysBefore <= 90 &&
+        data.status in ['PENDING', 'COMPLETED', 'POSTPONED', 'DISMISSED'] &&
+        isOptionalString(data, 'postponedUntil', 20) &&
+        isOptionalString(data, 'followUpNote', 500) &&
+        data.notificationScheduled is bool &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditEvent(data, userId) {
+      return data.userId == userId &&
+        data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 60 &&
+        data.entityType is string && data.entityType.size() >= 1 && data.entityType.size() <= 40 &&
+        isOptionalString(data, 'entityId', 128) &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240 &&
+        isValidServerTimestamp(data.createdAt);
+    }
+
+    // --- Phase 2 Validation Helpers ---
+    function isValidLead(data, userId) {
+      return data.userId == userId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        isOptionalString(data, 'mobile', 20) &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'source', 80) &&
+        data.stage in ['NEW_LEAD', 'CONTACTED', 'INTERESTED', 'FOLLOW_UP_REQUIRED', 'PROPOSAL_IN_PROGRESS', 'PROPOSAL_SUBMITTED', 'CONVERTED', 'NOT_INTERESTED'] &&
+        data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] &&
+        isOptionalString(data, 'nextFollowUpDate', 20) &&
+        isOptionalString(data, 'assignedAgentName', 100) &&
+        isOptionalString(data, 'notes', 1000) &&
+        isOptionalString(data, 'interactionHistory', 3000) &&
+        isOptionalId(data, 'convertedCustomerId') &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidAgentTask(data, userId) {
+      return data.userId == userId &&
+        isOptionalId(data, 'customerId') &&
+        isOptionalId(data, 'policyId') &&
+        isOptionalId(data, 'leadId') &&
+        isOptionalString(data, 'customerNameSnapshot', 120) &&
+        isOptionalString(data, 'policyNumberSnapshot', 40) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.taskType in ['CALL', 'MEETING', 'DOCUMENT_COLLECTION', 'MEDICAL_APPOINTMENT', 'PROPOSAL_FOLLOW_UP', 'PREMIUM_FOLLOW_UP'] &&
+        data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 20 &&
+        data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] &&
+        data.repeatSchedule in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY'] &&
+        isOptionalString(data, 'notes', 1000) &&
+        data.status in ['PENDING', 'COMPLETED'] &&
+        isOptionalString(data, 'completedAtIso', 20) &&
+        data.notificationScheduled is bool &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidMessageTemplate(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.category in ['PREMIUM_REMINDER', 'PAYMENT_FOLLOW_UP', 'BIRTHDAY', 'ANNIVERSARY', 'MATURITY_REMINDER', 'REVIVAL_FOLLOW_UP', 'CUSTOM'] &&
+        data.channel in ['WHATSAPP', 'SMS', 'BOTH'] &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
+        isOptionalString(data, 'dltTemplateId', 60) &&
+        data.promotional is bool &&
+        data.approved is bool &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidMessageLog(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.customerId) &&
+        isOptionalString(data, 'customerNameSnapshot', 120) &&
+        isOptionalString(data, 'policyNumberSnapshot', 40) &&
+        data.channel in ['WHATSAPP', 'SMS', 'BOTH'] &&
+        data.templateTitle is string && data.templateTitle.size() >= 1 && data.templateTitle.size() <= 100 &&
+        data.bodyPreview is string && data.bodyPreview.size() >= 1 && data.bodyPreview.size() <= 1500 &&
+        data.consentVerified is bool &&
+        data.status in ['DRAFT', 'QUEUED', 'HANDED_OFF', 'SENT', 'DELIVERED', 'FAILED', 'UNKNOWN'] &&
+        isOptionalString(data, 'statusNote', 300) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidPremiumPayment(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.customerId) &&
+        isValidId(data.policyId) &&
+        isOptionalString(data, 'customerNameSnapshot', 120) &&
+        isOptionalString(data, 'policyNumberSnapshot', 40) &&
+        data.amountPaid is int && data.amountPaid > 0 && data.amountPaid <= 1000000000 &&
+        data.paidDate is string && data.paidDate.size() >= 8 && data.paidDate.size() <= 20 &&
+        isOptionalString(data, 'receiptNumber', 80) &&
+        data.paymentMode in ['UPI', 'NET_BANKING', 'CARD', 'CHEQUE', 'BRANCH_CASH', 'NACH', 'OTHER'] &&
+        isOptionalString(data, 'notes', 500) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    // --- Phase 3 Validation Helpers ---
+    function isValidFamilyGroup(data, userId) {
+      return data.userId == userId &&
+        data.familyName is string && data.familyName.size() >= 1 && data.familyName.size() <= 120 &&
+        isValidId(data.headCustomerId) &&
+        isOptionalString(data, 'memberCustomerIdsCsv', 1200) &&
+        isOptionalString(data, 'memberLabelsCsv', 1000) &&
+        data.authorizationConfirmed is bool &&
+        data.sensitiveDataRestricted is bool &&
+        isOptionalString(data, 'followUpNotes', 1500) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidServicingCase(data, userId) {
+      return data.userId == userId &&
+        isOptionalId(data, 'customerId') &&
+        isOptionalId(data, 'policyId') &&
+        isOptionalString(data, 'customerNameSnapshot', 120) &&
+        isOptionalString(data, 'policyNumberSnapshot', 40) &&
+        data.caseType in ['REVIVAL', 'MATURITY', 'CLAIM_ASSISTANCE', 'MEDICAL', 'LOAN_FOLLOW_UP'] &&
+        data.status in ['OPEN', 'IN_PROGRESS', 'WAITING_DOCS', 'COMPLETED', 'CLOSED'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        isOptionalString(data, 'targetDate', 20) &&
+        isOptionalString(data, 'documentsReceivedCsv', 1000) &&
+        isOptionalString(data, 'pendingItemsCsv', 1000) &&
+        data.restrictedSensitive is bool &&
+        isOptionalString(data, 'agentNotes', 1500) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidCommissionConfig(data, userId) {
+      return data.userId == userId &&
+        data.planCategory is string && data.planCategory.size() >= 1 && data.planCategory.size() <= 80 &&
+        (data.firstYearRatePct is int || data.firstYearRatePct is float) &&
+        data.firstYearRatePct >= 0 && data.firstYearRatePct <= 60 &&
+        (data.renewalRatePct is int || data.renewalRatePct is float) &&
+        data.renewalRatePct >= 0 && data.renewalRatePct <= 30 &&
+        isOptionalString(data, 'sourceNote', 300) &&
+        isOptionalString(data, 'effectiveFromIso', 20) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidCommissionEntry(data, userId) {
+      return data.userId == userId &&
+        isOptionalId(data, 'policyId') &&
+        isOptionalString(data, 'policyNumberSnapshot', 40) &&
+        isOptionalString(data, 'customerNameSnapshot', 120) &&
+        data.amountCredited is int && data.amountCredited > 0 && data.amountCredited <= 100000000 &&
+        data.creditedDate is string && data.creditedDate.size() >= 8 && data.creditedDate.size() <= 20 &&
+        data.entryType in ['FIRST_YEAR', 'RENEWAL', 'BONUS', 'OTHER'] &&
+        isOptionalString(data, 'statementRef', 80) &&
+        isOptionalString(data, 'notes', 500) &&
+        isValidServerTimestamp(data.createdAt) &&
+        isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidAiActionLog(data, userId) {
+      return data.userId == userId &&
+        data.actionType in ['DAILY_SUMMARY', 'GROUNDED_QA', 'DOC_INTELLIGENCE', 'SUGGESTION_ACCEPTED', 'SUGGESTION_DISMISSED'] &&
+        data.promptSummary is string && data.promptSummary.size() >= 1 && data.promptSummary.size() <= 500 &&
+        data.responseSummary is string && data.responseSummary.size() >= 1 && data.responseSummary.size() <= 1500 &&
+        isOptionalString(data, 'modelUsed', 80) &&
+        data.humanConfirmed is bool &&
+        isValidServerTimestamp(data.createdAt);
+    }
+
+    // --- Agent Profile Root Document ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'leadDaysCsv', 'overdueFollowUpEnabled', 'notificationsEnabled', 'privacyConsentAccepted', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'mobile', 'agentCode', 'branchName', 'leadDaysCsv', 'overdueFollowUpEnabled', 'notificationsEnabled', 'privacyConsentAccepted', 'createdAt', 'updatedAt']) &&
+        isValidAgentProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidAgentProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'mobile', 'agentCode', 'branchName', 'leadDaysCsv', 'overdueFollowUpEnabled', 'notificationsEnabled', 'privacyConsentAccepted', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Customers ---
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(customerId) &&
+          incoming().keys().hasAll(['userId', 'fullName', 'consentCaptured', 'preferredContactMode', 'archived', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'fullName', 'dob', 'anniversaryDate', 'mobile', 'email', 'address', 'notes', 'consentCaptured', 'consentNotes', 'whatsappOptIn', 'smsOptIn', 'optedOutAll', 'preferredContactMode', 'archived', 'createdAt', 'updatedAt']) &&
+          isValidCustomer(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(customerId) &&
+          isValidCustomer(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'dob', 'anniversaryDate', 'mobile', 'email', 'address', 'notes', 'consentCaptured', 'consentNotes', 'whatsappOptIn', 'smsOptIn', 'optedOutAll', 'preferredContactMode', 'archived', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(customerId);
+      }
+
+      // --- Policies ---
+      match /policies/{policyId} {
+        allow get: if isOwner(userId) && isValidId(policyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(policyId) &&
+          incoming().keys().hasAll(['userId', 'customerId', 'customerNameSnapshot', 'policyNumber', 'planName', 'sumAssured', 'premiumAmount', 'frequency', 'policyTermYears', 'premiumPayingTermYears', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerId', 'customerNameSnapshot', 'policyNumber', 'planName', 'planNumber', 'sumAssured', 'premiumAmount', 'frequency', 'commencementDate', 'nextDueDate', 'policyTermYears', 'premiumPayingTermYears', 'maturityDate', 'status', 'nomineeName', 'nomineeRelation', 'unverifiedFieldsCsv', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidPolicy(incoming(), userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)/customers/$(incoming().customerId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(policyId) &&
+          isValidPolicy(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'customerNameSnapshot', 'policyNumber', 'planName', 'planNumber', 'sumAssured', 'premiumAmount', 'frequency', 'commencementDate', 'nextDueDate', 'policyTermYears', 'premiumPayingTermYears', 'maturityDate', 'status', 'nomineeName', 'nomineeRelation', 'unverifiedFieldsCsv', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(policyId);
+      }
+
+      // --- Documents ---
+      match /documents/{documentId} {
+        allow get: if isOwner(userId) && isValidId(documentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(documentId) &&
+          incoming().keys().hasAll(['userId', 'docType', 'fileName', 'mimeType', 'localVaultPath', 'ocrStatus', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerId', 'policyId', 'docType', 'fileName', 'mimeType', 'localVaultPath', 'sha256Checksum', 'ocrStatus', 'ocrSummary', 'uncertainFieldsCsv', 'createdAt', 'updatedAt']) &&
+          isValidDocument(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(documentId) &&
+          isValidDocument(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'policyId', 'docType', 'fileName', 'mimeType', 'localVaultPath', 'sha256Checksum', 'ocrStatus', 'ocrSummary', 'uncertainFieldsCsv', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(documentId);
+      }
+
+      // --- Reminders ---
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          incoming().keys().hasAll(['userId', 'title', 'reminderType', 'dueDate', 'leadDaysBefore', 'status', 'notificationScheduled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerId', 'policyId', 'customerNameSnapshot', 'policyNumberSnapshot', 'title', 'reminderType', 'dueDate', 'leadDaysBefore', 'status', 'postponedUntil', 'followUpNote', 'notificationScheduled', 'createdAt', 'updatedAt']) &&
+          isValidReminder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(reminderId) &&
+          isValidReminder(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'policyId', 'customerNameSnapshot', 'policyNumberSnapshot', 'title', 'reminderType', 'dueDate', 'leadDaysBefore', 'status', 'postponedUntil', 'followUpNote', 'notificationScheduled', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      // --- Append-Only Audit Events ---
+      match /audit_events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(eventId) &&
+          incoming().keys().hasAll(['userId', 'eventType', 'entityType', 'summary', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'eventType', 'entityType', 'entityId', 'summary', 'createdAt']) &&
+          isValidAuditEvent(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      // --- Phase 2: Leads ---
+      match /leads/{leadId} {
+        allow get: if isOwner(userId) && isValidId(leadId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(leadId) &&
+          incoming().keys().hasAll(['userId', 'fullName', 'stage', 'priority', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'fullName', 'mobile', 'email', 'source', 'stage', 'priority', 'nextFollowUpDate', 'assignedAgentName', 'notes', 'interactionHistory', 'convertedCustomerId', 'createdAt', 'updatedAt']) &&
+          isValidLead(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(leadId) &&
+          isValidLead(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobile', 'email', 'source', 'stage', 'priority', 'nextFollowUpDate', 'assignedAgentName', 'notes', 'interactionHistory', 'convertedCustomerId', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(leadId);
+      }
+
+      // --- Phase 2: Daily Tasks ---
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'title', 'taskType', 'dueDate', 'priority', 'repeatSchedule', 'status', 'notificationScheduled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerId', 'policyId', 'leadId', 'customerNameSnapshot', 'policyNumberSnapshot', 'title', 'taskType', 'dueDate', 'priority', 'repeatSchedule', 'notes', 'status', 'completedAtIso', 'notificationScheduled', 'createdAt', 'updatedAt']) &&
+          isValidAgentTask(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidAgentTask(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'policyId', 'leadId', 'customerNameSnapshot', 'policyNumberSnapshot', 'title', 'taskType', 'dueDate', 'priority', 'repeatSchedule', 'notes', 'status', 'completedAtIso', 'notificationScheduled', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // --- Phase 2: Message Templates ---
+      match /message_templates/{templateId} {
+        allow get: if isOwner(userId) && isValidId(templateId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(templateId) &&
+          incoming().keys().hasAll(['userId', 'title', 'category', 'channel', 'body', 'promotional', 'approved', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'category', 'channel', 'body', 'dltTemplateId', 'promotional', 'approved', 'createdAt', 'updatedAt']) &&
+          isValidMessageTemplate(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(templateId) &&
+          isValidMessageTemplate(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'channel', 'body', 'dltTemplateId', 'promotional', 'approved', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(templateId);
+      }
+
+      // --- Phase 2: Compliant Message History ---
+      match /message_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'customerId', 'channel', 'templateTitle', 'bodyPreview', 'consentVerified', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerId', 'customerNameSnapshot', 'policyNumberSnapshot', 'channel', 'templateTitle', 'bodyPreview', 'consentVerified', 'status', 'statusNote', 'createdAt', 'updatedAt']) &&
+          isValidMessageLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidMessageLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusNote', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      // --- Phase 2: Confirmed Paid Premium Ledger ---
+      match /premium_payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(paymentId) &&
+          incoming().keys().hasAll(['userId', 'customerId', 'policyId', 'amountPaid', 'paidDate', 'paymentMode', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerId', 'policyId', 'customerNameSnapshot', 'policyNumberSnapshot', 'amountPaid', 'paidDate', 'receiptNumber', 'paymentMode', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidPremiumPayment(incoming(), userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)/policies/$(incoming().policyId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(paymentId) &&
+          isValidPremiumPayment(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['amountPaid', 'paidDate', 'receiptNumber', 'paymentMode', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(paymentId);
+      }
+
+      // --- Phase 3: Family Insurance Groups ---
+      match /family_groups/{groupId} {
+        allow get: if isOwner(userId) && isValidId(groupId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(groupId) &&
+          incoming().keys().hasAll(['userId', 'familyName', 'headCustomerId', 'authorizationConfirmed', 'sensitiveDataRestricted', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'familyName', 'headCustomerId', 'memberCustomerIdsCsv', 'memberLabelsCsv', 'authorizationConfirmed', 'sensitiveDataRestricted', 'followUpNotes', 'createdAt', 'updatedAt']) &&
+          isValidFamilyGroup(incoming(), userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)/customers/$(incoming().headCustomerId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(groupId) &&
+          isValidFamilyGroup(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['familyName', 'headCustomerId', 'memberCustomerIdsCsv', 'memberLabelsCsv', 'authorizationConfirmed', 'sensitiveDataRestricted', 'followUpNotes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(groupId);
+      }
+
+      // --- Phase 3: Policy Servicing Trackers ---
+      match /servicing_cases/{caseId} {
+        allow get: if isOwner(userId) && isValidId(caseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(caseId) &&
+          incoming().keys().hasAll(['userId', 'caseType', 'status', 'title', 'restrictedSensitive', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerId', 'policyId', 'customerNameSnapshot', 'policyNumberSnapshot', 'caseType', 'status', 'title', 'targetDate', 'documentsReceivedCsv', 'pendingItemsCsv', 'restrictedSensitive', 'agentNotes', 'createdAt', 'updatedAt']) &&
+          isValidServicingCase(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(caseId) &&
+          isValidServicingCase(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'policyId', 'customerNameSnapshot', 'policyNumberSnapshot', 'caseType', 'status', 'title', 'targetDate', 'documentsReceivedCsv', 'pendingItemsCsv', 'restrictedSensitive', 'agentNotes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(caseId);
+      }
+
+      // --- Phase 3: Configurable Commission Estimate Tables ---
+      match /commission_configs/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(configId) &&
+          incoming().keys().hasAll(['userId', 'planCategory', 'firstYearRatePct', 'renewalRatePct', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'planCategory', 'firstYearRatePct', 'renewalRatePct', 'sourceNote', 'effectiveFromIso', 'createdAt', 'updatedAt']) &&
+          isValidCommissionConfig(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(configId) &&
+          isValidCommissionConfig(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['planCategory', 'firstYearRatePct', 'renewalRatePct', 'sourceNote', 'effectiveFromIso', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+
+      // --- Phase 3: Actual Commission Credited Ledger ---
+      match /commission_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(entryId) &&
+          incoming().keys().hasAll(['userId', 'amountCredited', 'creditedDate', 'entryType', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'policyId', 'policyNumberSnapshot', 'customerNameSnapshot', 'amountCredited', 'creditedDate', 'entryType', 'statementRef', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidCommissionEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(entryId) &&
+          isValidCommissionEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['policyId', 'policyNumberSnapshot', 'customerNameSnapshot', 'amountCredited', 'creditedDate', 'entryType', 'statementRef', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      // --- Phase 3: Append-Only AI Action Audit Log ---
+      match /ai_action_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'actionType', 'promptSummary', 'responseSummary', 'humanConfirmed', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'actionType', 'promptSummary', 'responseSummary', 'modelUsed', 'humanConfirmed', 'createdAt']) &&
+          isValidAiActionLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

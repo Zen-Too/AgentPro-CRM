@@ -1,0 +1,6 @@
+{
+  "name": "AgentPro CRM",
+  "description": "Independent Phase 1 CRM and daily productivity app for insurance agents in India featuring customer profiles, policy tracking, on-device OCR document scanning, premium due reminders, and privacy-first per-agent cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

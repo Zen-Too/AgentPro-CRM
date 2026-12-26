@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Authenticated insurance agent profile, branch details, reminder preferences, and privacy consent state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "mobile": { "type": "string" },
+        "agentCode": { "type": "string" },
+        "branchName": { "type": "string" },
+        "leadDaysCsv": { "type": "string" },
+        "overdueFollowUpEnabled": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "privacyConsentAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "leadDaysCsv", "overdueFollowUpEnabled", "notificationsEnabled", "privacyConsentAccepted", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Client profile managed exclusively by one agent, including optional Phase 2 messaging consent and anniversary date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "dob": { "type": "string" },
+        "anniversaryDate": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "notes": { "type": "string" },
+        "consentCaptured": { "type": "boolean" },
+        "consentNotes": { "type": "string" },
+        "whatsappOptIn": { "type": "boolean" },
+        "smsOptIn": { "type": "boolean" },
+        "optedOutAll": { "type": "boolean" },
+        "preferredContactMode": { "type": "string", "enum": ["CALL", "SMS", "EMAIL", "IN_PERSON"] },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "consentCaptured", "preferredContactMode", "archived", "createdAt", "updatedAt"]
+    },
+    "Policy": {
+      "title": "Policy",
+      "description": "Insurance policy record linked to a customer profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "policyNumber": { "type": "string" },
+        "planName": { "type": "string" },
+        "planNumber": { "type": "string" },
+        "sumAssured": { "type": "integer" },
+        "premiumAmount": { "type": "integer" },
+        "frequency": { "type": "string", "enum": ["MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY", "SINGLE", "UNKNOWN"] },
+        "commencementDate": { "type": "string" },
+        "nextDueDate": { "type": "string" },
+        "policyTermYears": { "type": "integer" },
+        "premiumPayingTermYears": { "type": "integer" },
+        "maturityDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["UNVERIFIED", "IN_FORCE", "GRACE_PERIOD", "PAID_UP", "LAPSED", "MATURED", "SURRENDERED"] },
+        "nomineeName": { "type": "string" },
+        "nomineeRelation": { "type": "string" },
+        "unverifiedFieldsCsv": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "customerNameSnapshot", "policyNumber", "planName", "sumAssured", "premiumAmount", "frequency", "policyTermYears", "premiumPayingTermYears", "status", "createdAt", "updatedAt"]
+    },
+    "ScannedDocument": {
+      "title": "ScannedDocument",
+      "description": "Metadata and OCR review status for a proposal/policy document saved in app-private local storage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "policyId": { "type": "string" },
+        "docType": { "type": "string", "enum": ["PROPOSAL_FORM", "POLICY_BOND", "PREMIUM_RECEIPT", "KYC_NOTE", "OTHER"] },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "localVaultPath": { "type": "string" },
+        "sha256Checksum": { "type": "string" },
+        "ocrStatus": { "type": "string", "enum": ["NOT_SCANNED", "EXTRACTED_PENDING_REVIEW", "VERIFIED_BY_AGENT", "OCR_FAILED"] },
+        "ocrSummary": { "type": "string" },
+        "uncertainFieldsCsv": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "docType", "fileName", "mimeType", "localVaultPath", "ocrStatus", "createdAt", "updatedAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "Due-date tracker reminder or follow-up task for an agent.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "policyId": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "policyNumberSnapshot": { "type": "string" },
+        "title": { "type": "string" },
+        "reminderType": { "type": "string", "enum": ["PREMIUM_DUE", "OVERDUE_FOLLOW_UP", "DOCUMENT_REVIEW", "CUSTOMER_TASK"] },
+        "dueDate": { "type": "string" },
+        "leadDaysBefore": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "COMPLETED", "POSTPONED", "DISMISSED"] },
+        "postponedUntil": { "type": "string" },
+        "followUpNote": { "type": "string" },
+        "notificationScheduled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "reminderType", "dueDate", "leadDaysBefore", "status", "notificationScheduled", "createdAt", "updatedAt"]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Append-only agent audit log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "entityType", "summary", "createdAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Phase 2 sales lead pipeline record with conversion tracking and interaction history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "source": { "type": "string" },
+        "stage": { "type": "string", "enum": ["NEW_LEAD", "CONTACTED", "INTERESTED", "FOLLOW_UP_REQUIRED", "PROPOSAL_IN_PROGRESS", "PROPOSAL_SUBMITTED", "CONVERTED", "NOT_INTERESTED"] },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "nextFollowUpDate": { "type": "string" },
+        "assignedAgentName": { "type": "string" },
+        "notes": { "type": "string" },
+        "interactionHistory": { "type": "string" },
+        "convertedCustomerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "stage", "priority", "createdAt", "updatedAt"]
+    },
+    "AgentTask": {
+      "title": "AgentTask",
+      "description": "Phase 2 daily task planner record with category, priority, and recurrence.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "policyId": { "type": "string" },
+        "leadId": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "policyNumberSnapshot": { "type": "string" },
+        "title": { "type": "string" },
+        "taskType": { "type": "string", "enum": ["CALL", "MEETING", "DOCUMENT_COLLECTION", "MEDICAL_APPOINTMENT", "PROPOSAL_FOLLOW_UP", "PREMIUM_FOLLOW_UP"] },
+        "dueDate": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "repeatSchedule": { "type": "string", "enum": ["NONE", "DAILY", "WEEKLY", "MONTHLY"] },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "COMPLETED"] },
+        "completedAtIso": { "type": "string" },
+        "notificationScheduled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "taskType", "dueDate", "priority", "repeatSchedule", "status", "notificationScheduled", "createdAt", "updatedAt"]
+    },
+    "MessageTemplate": {
+      "title": "MessageTemplate",
+      "description": "Phase 2 editable WhatsApp/SMS message template with consent category and optional DLT ID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["PREMIUM_REMINDER", "PAYMENT_FOLLOW_UP", "BIRTHDAY", "ANNIVERSARY", "MATURITY_REMINDER", "REVIVAL_FOLLOW_UP", "CUSTOM"] },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "SMS", "BOTH"] },
+        "body": { "type": "string" },
+        "dltTemplateId": { "type": "string" },
+        "promotional": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "channel", "body", "promotional", "approved", "createdAt", "updatedAt"]
+    },
+    "MessageLog": {
+      "title": "MessageLog",
+      "description": "Phase 2 compliant communication history tracking consent verification and honest provider status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "policyNumberSnapshot": { "type": "string" },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "SMS", "BOTH"] },
+        "templateTitle": { "type": "string" },
+        "bodyPreview": { "type": "string" },
+        "consentVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["DRAFT", "QUEUED", "HANDED_OFF", "SENT", "DELIVERED", "FAILED", "UNKNOWN"] },
+        "statusNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "channel", "templateTitle", "bodyPreview", "consentVerified", "status", "createdAt", "updatedAt"]
+    },
+    "PremiumPayment": {
+      "title": "PremiumPayment",
+      "description": "Agent-verified confirmed premium payment record kept strictly separate from unpaid due schedules.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "policyId": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "policyNumberSnapshot": { "type": "string" },
+        "amountPaid": { "type": "integer" },
+        "paidDate": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "paymentMode": { "type": "string", "enum": ["UPI", "NET_BANKING", "CARD", "CHEQUE", "BRANCH_CASH", "NACH", "OTHER"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "policyId", "amountPaid", "paidDate", "paymentMode", "createdAt", "updatedAt"]
+    },
+    "FamilyGroup": {
+      "title": "FamilyGroup",
+      "description": "Phase 3 authorized family insurance group mapping linked client members and access restriction flags.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "familyName": { "type": "string" },
+        "headCustomerId": { "type": "string" },
+        "memberCustomerIdsCsv": { "type": "string" },
+        "memberLabelsCsv": { "type": "string" },
+        "authorizationConfirmed": { "type": "boolean" },
+        "sensitiveDataRestricted": { "type": "boolean" },
+        "followUpNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "familyName", "headCustomerId", "authorizationConfirmed", "sensitiveDataRestricted", "createdAt", "updatedAt"]
+    },
+    "ServicingCase": {
+      "title": "ServicingCase",
+      "description": "Phase 3 policy servicing tracker covering revival, maturity, claim assistance, medical appointments, and policy loans.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "policyId": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "policyNumberSnapshot": { "type": "string" },
+        "caseType": { "type": "string", "enum": ["REVIVAL", "MATURITY", "CLAIM_ASSISTANCE", "MEDICAL", "LOAN_FOLLOW_UP"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "WAITING_DOCS", "COMPLETED", "CLOSED"] },
+        "title": { "type": "string" },
+        "targetDate": { "type": "string" },
+        "documentsReceivedCsv": { "type": "string" },
+        "pendingItemsCsv": { "type": "string" },
+        "restrictedSensitive": { "type": "boolean" },
+        "agentNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "caseType", "status", "title", "restrictedSensitive", "createdAt", "updatedAt"]
+    },
+    "CommissionConfig": {
+      "title": "CommissionConfig",
+      "description": "Configurable agent commission estimate rate table entry with verified source note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "planCategory": { "type": "string" },
+        "firstYearRatePct": { "type": "number" },
+        "renewalRatePct": { "type": "number" },
+        "sourceNote": { "type": "string" },
+        "effectiveFromIso": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "planCategory", "firstYearRatePct", "renewalRatePct", "createdAt", "updatedAt"]
+    },
+    "CommissionEntry": {
+      "title": "CommissionEntry",
+      "description": "Actual commission credited ledger entry kept strictly separate from estimated projections.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "policyId": { "type": "string" },
+        "policyNumberSnapshot": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "amountCredited": { "type": "integer" },
+        "creditedDate": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["FIRST_YEAR", "RENEWAL", "BONUS", "OTHER"] },
+        "statementRef": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amountCredited", "creditedDate", "entryType", "createdAt", "updatedAt"]
+    },
+    "AiActionLog": {
+      "title": "AiActionLog",
+      "description": "Append-only log of AI-assisted summaries, grounded Q&A, and document intelligence reviews.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actionType": { "type": "string", "enum": ["DAILY_SUMMARY", "GROUNDED_QA", "DOC_INTELLIGENCE", "SUGGESTION_ACCEPTED", "SUGGESTION_DISMISSED"] },
+        "promptSummary": { "type": "string" },
+        "responseSummary": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "humanConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actionType", "promptSummary", "responseSummary", "humanConfirmed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/AgentProfile" }, "description": "Private agent profile and preferences." },
+    "/users/{userId}/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Agent-isolated customer records." },
+    "/users/{userId}/policies/{policyId}": { "schema": { "$ref": "#/entities/Policy" }, "description": "Agent-isolated policy records." },
+    "/users/{userId}/documents/{documentId}": { "schema": { "$ref": "#/entities/ScannedDocument" }, "description": "Agent-isolated scanned document metadata." },
+    "/users/{userId}/reminders/{reminderId}": { "schema": { "$ref": "#/entities/Reminder" }, "description": "Agent-isolated premium due reminders." },
+    "/users/{userId}/audit_events/{eventId}": { "schema": { "$ref": "#/entities/AuditEvent" }, "description": "Agent-isolated append-only audit trail." },
+    "/users/{userId}/leads/{leadId}": { "schema": { "$ref": "#/entities/Lead" }, "description": "Agent-isolated Phase 2 sales leads pipeline." },
+    "/users/{userId}/tasks/{taskId}": { "schema": { "$ref": "#/entities/AgentTask" }, "description": "Agent-isolated Phase 2 daily task manager." },
+    "/users/{userId}/message_templates/{templateId}": { "schema": { "$ref": "#/entities/MessageTemplate" }, "description": "Agent-isolated compliant message templates." },
+    "/users/{userId}/message_logs/{logId}": { "schema": { "$ref": "#/entities/MessageLog" }, "description": "Agent-isolated communication history logs." },
+    "/users/{userId}/premium_payments/{paymentId}": { "schema": { "$ref": "#/entities/PremiumPayment" }, "description": "Agent-isolated confirmed paid premium ledger." },
+    "/users/{userId}/family_groups/{groupId}": { "schema": { "$ref": "#/entities/FamilyGroup" }, "description": "Agent-isolated authorized family insurance mappings." },
+    "/users/{userId}/servicing_cases/{caseId}": { "schema": { "$ref": "#/entities/ServicingCase" }, "description": "Agent-isolated policy servicing trackers." },
+    "/users/{userId}/commission_configs/{configId}": { "schema": { "$ref": "#/entities/CommissionConfig" }, "description": "Agent-isolated configurable commission rate tables." },
+    "/users/{userId}/commission_entries/{entryId}": { "schema": { "$ref": "#/entities/CommissionEntry" }, "description": "Agent-isolated actual commission credited ledger." },
+    "/users/{userId}/ai_action_logs/{logId}": { "schema": { "$ref": "#/entities/AiActionLog" }, "description": "Agent-isolated append-only AI assistance audit log." }
+  }
+}
