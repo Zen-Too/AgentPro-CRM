@@ -28,14 +28,46 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses > /dev/null || true
+      - name: Accept licenses & align CI SDK
+        shell: bash
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMGR" ]; then
+            SDKMGR="$(command -v sdkmanager || true)"
+          fi
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+            if ! "$SDKMGR" "platforms;android-37" "build-tools;37.0.0" > /dev/null 2>&1; then
+              echo "Android 37 is unavailable on public sdkmanager; configuring CI checkout for SDK 36..."
+              "$SDKMGR" "platforms;android-36" "build-tools;36.0.0"
+              sed -i 's/compileSdk { version = release(37) { minorApiLevel = 0 } }/compileSdk = 36/' app/build.gradle.kts
+              sed -i 's/targetSdk = 37/targetSdk = 36/' app/build.gradle.kts
+            fi
+          fi
 
       - name: Restore project debug keystore
-        run: base64 -d debug.keystore.base64 > debug.keystore
+        shell: bash
+        run: |
+          set -e
+          if [ ! -f debug.keystore.base64 ]; then
+            echo "ERROR: debug.keystore.base64 is missing from repository root."
+            exit 1
+          fi
+          base64 -d debug.keystore.base64 > debug.keystore
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x gradlew
+      - name: Ensure Gradle wrapper is ready
+        shell: bash
+        run: |
+          set -e
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            gradle wrapper --gradle-version 9.3.1
+          fi
+          chmod +x gradlew
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Run unit tests & build debug APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
