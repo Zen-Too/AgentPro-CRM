@@ -256,4 +256,14 @@ class AgentProRobolectricTest {
         composeRule.onNodeWithTag("ai_action_open_medical").assertIsDisplayed().performClick()
         assertEquals(listOf("Proposal", "Medical"), openedCategories)
     }
+
+    @Test
+    fun `firebase google sign-in web client id resource is non-blank and sha1 helper does not crash`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val clientId = context.getString(R.string.default_web_client_id)
+        assertTrue(clientId.endsWith(".apps.googleusercontent.com"))
+        // Under Robolectric test package without APK signature, getAppSigningSha1 returns null safely without crashing
+        val sha1 = com.example.data.firebase.getAppSigningSha1(context)
+        assertTrue(sha1 == null || sha1.contains(":"))
+    }
 }

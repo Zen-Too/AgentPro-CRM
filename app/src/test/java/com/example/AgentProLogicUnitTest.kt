@@ -199,4 +199,32 @@ class AgentProLogicUnitTest {
         assertEquals("Open Commissions", com.example.ui.screens.aiActionTargetLabel("Commission"))
         assertEquals("Open Tasks", com.example.ui.screens.aiActionTargetLabel("General Follow-up"))
     }
+
+    @Test
+    fun `sign-in diagnostics never return empty messages and include SHA-1 guidance`() {
+        val sha = "A1:F8:F1:96:58:DB:CA:7F:D0:29:36:81:6B:1B:B0:0F:29:99:5E:18"
+        val genericCancel = com.example.data.firebase.buildCancellationMessage("activity is cancelled by the user", sha)
+        assertTrue(genericCancel.contains("Google Sign-In closed before completing"))
+        assertTrue(genericCancel.contains(sha))
+
+        val cooldownCancel = com.example.data.firebase.buildCancellationMessage(
+            "Caller has been temporarily blocked due to too many canceled sign-in prompts",
+            sha,
+        )
+        assertTrue(cooldownCancel.contains("temporarily paused"))
+
+        val noCredMsg = com.example.data.firebase.buildSignInErrorMessage(
+            androidx.credentials.exceptions.NoCredentialException("No credentials available"),
+            sha,
+        )
+        assertTrue(noCredMsg.contains("Settings"))
+        assertTrue(noCredMsg.contains(sha))
+
+        val devErrorMsg = com.example.data.firebase.buildSignInErrorMessage(
+            IllegalStateException("[10] Developer console is not set up correctly"),
+            sha,
+        )
+        assertTrue(devErrorMsg.contains("configuration mismatch"))
+        assertTrue(devErrorMsg.contains(sha))
+    }
 }
